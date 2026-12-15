@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="라디오">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -111,7 +114,11 @@ async function api(path){
   throw new Error('목록 서버에 연결하지 못했어요');
 }
 
-const PAGE = 300, secure = location.protocol === 'https:';
+// 안드로이드 앱 안에서는 폰 재생기(window.AndroidRadio)가 소리를 냄 → http 방송도 들을 수 있음
+const native = window.AndroidRadio;
+let nativeOn = false;
+const isOn = () => native ? nativeOn : !au.paused;
+const PAGE = 300, secure = !native && location.protocol === 'https:';
 let offset = 0, seen = new Set();
 async function load(more){
   clearTimeout(timer);
@@ -160,15 +167,20 @@ function mediaInfo(s){
 function render(){
   status.textContent = stations.length ? `방송 ${stations.length}개` : (tag === 'fav' ? '즐겨찾기한 방송이 없어요. 목록에서 ☆ 를 눌러 추가하세요.' : '찾는 방송이 없어요');
   list.innerHTML = stations.map((s, i) => `<li class="${cur && cur.id === s.id ? 'on' : ''}">
-    <button class="play" data-i="${i}" aria-label="${esc(s.name)} 재생">${cur && cur.id === s.id && !au.paused ? '■' : '▶'}</button>
+    <button class="play" data-i="${i}" aria-label="${esc(s.name)} 재생">${cur && cur.id === s.id && isOn() ? '■' : '▶'}</button>
     <div class="meta"><div class="nm">${esc(s.name)}</div><div class="sub">${esc([s.country, (s.tags||'').split(',').slice(0,3).join(' · ')].filter(Boolean).join(' — '))}</div></div>
     <button class="fav" data-f="${i}" aria-pressed="${!!favs[s.id]}" aria-label="즐겨찾기">${favs[s.id] ? '★' : '☆'}</button></li>`).join('');
 }
 
 function stop(){
+  if (native){ nativeOn = false; try{ native.stop(); }catch{} return; }
   if (hls){ hls.destroy(); hls = null; }
   au.pause(); au.removeAttribute('src'); au.load();
 }
+
+// 앱(폰 재생기)이 알려 주는 상태
+window.onNativeState = (playing) => { nativeOn = !!playing; if (playing) msg.textContent = '방송 중'; sync(); };
+window.onNativeError = () => { nativeOn = false; fail(); };
 
 function play(s){
   stop(); cur = s; msg.textContent = '연결 중…';
@@ -176,6 +188,7 @@ function play(s){
   $('#nowInfo').textContent = [s.country, s.codec].filter(Boolean).join(' · ');
   $('#big').disabled = false;
   store.set('radio_last', s);
+  if (native){ try{ native.play(s.url, s.name, s.country || ''); }catch{ fail(); } render(); return; }
   mediaInfo(s);
   const isHls = s.hls || /\.m3u8(\?|$)/i.test(s.url);
   if (isHls && au.canPlayType('application/vnd.apple.mpegurl') && !(window.Hls && Hls.isSupported())){
@@ -198,7 +211,7 @@ function fail(){
 }
 
 function sync(){
-  const on = cur && !au.paused;
+  const on = cur && isOn();
   document.body.classList.toggle('playing', !!on);
   $('#big').textContent = on ? '■' : '▶';
   $('#big').setAttribute('aria-label', on ? '정지' : '재생');
@@ -211,10 +224,10 @@ au.addEventListener('error', () => { if (!hls && au.getAttribute('src')) fail();
 
 list.addEventListener('click', e => {
   const p = e.target.closest('[data-i]'), f = e.target.closest('[data-f]');
-  if (p){ const s = stations[p.dataset.i]; (cur && cur.id === s.id && !au.paused) ? (stop(), msg.textContent = '정지', sync()) : play(s); }
+  if (p){ const s = stations[p.dataset.i]; (cur && cur.id === s.id && isOn()) ? (stop(), msg.textContent = '정지', sync()) : play(s); }
   if (f){ const s = stations[f.dataset.f]; favs[s.id] ? delete favs[s.id] : favs[s.id] = s; store.set('radio_favs', favs); tag === 'fav' ? load() : render(); }
 });
-$('#big').addEventListener('click', () => { if (!cur) return; au.paused ? play(cur) : (stop(), msg.textContent = '정지', sync()); });
+$('#big').addEventListener('click', () => { if (!cur) return; !isOn() ? play(cur) : (stop(), msg.textContent = '정지', sync()); });
 $('#vol').addEventListener('input', e => { au.volume = +e.target.value; store.set('radio_vol', au.volume); });
 $('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 400); });
 $('#country').addEventListener('change', e => { store.set('radio_country', e.target.value); load(); });
