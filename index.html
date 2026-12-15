@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>온에어 라디오</title>
+<meta name="claude:search" content="국내외 인터넷 라디오를 검색해 듣는 휴대폰용 라디오 앱. 나라와 장르로 고르고 즐겨찾기할 수 있다.">
+<meta name="theme-color" content="#ff5a4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="라디오">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1220;--panel:#291b2f;--line:#3d2a44;--ink:#f6ece2;--dim:#b9a8b4;--acc:#ff5a4e;--sup:#ffc9a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{background:var(--acc);color:#2a0d0b}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
+h1{font:400 40px/1.05 "Do Hyeon",sans-serif;margin:0;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;background:#2a0d0b}
+.playing .dot{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+header small{margin-left:auto;font-weight:600;font-size:13px;text-align:right}
+#now{background:var(--panel);border-bottom:1px solid var(--line)}
+#now .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding-block:18px}
+#big{width:64px;height:64px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:26px}
+#big:disabled{opacity:.4;cursor:default}
+#nowName{font:400 30px/1.1 "Do Hyeon",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nowInfo{color:var(--dim);font-size:14px}
+#msg{color:var(--sup);font-size:14px;min-height:1.4em}
+.vol{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
+.vol input{width:110px;accent-color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px}
+#q{flex:1 1 220px;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#120b15;font-size:16px}
+select{height:46px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#120b15}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;font-size:15px}
+.chip[aria-pressed=true]{background:var(--sup);color:#2a0d0b;border-color:var(--sup);font-weight:700}
+#list{list-style:none;margin:0;padding:0 0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+#list li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--panel);border:1px solid transparent}
+#list li.on{border-color:var(--acc)}
+.play{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--line);font-size:16px}
+li.on .play{background:var(--acc);color:#fff}
+.meta{flex:1}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav{flex:none;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim)}
+.fav[aria-pressed=true]{color:var(--acc)}
+#more{display:block;margin:0 auto 16px;padding:0 24px}#note{color:var(--dim);font-size:13px;padding-bottom:40px}
+#status{color:var(--dim);padding-bottom:10px;font-size:14px}
+@media(max-width:600px){#now .wrap{grid-template-columns:auto minmax(0,1fr)}.vol{grid-column:1/-1}h1{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.playing .dot{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="dot"></span><h1>온에어 라디오</h1><small>234개 나라 · 방송 6만여 개</small></div></header>
+
+<section id="now"><div class="wrap">
+  <button id="big" disabled aria-label="재생">▶</button>
+  <div>
+    <div id="nowName">방송을 골라 주세요</div>
+    <div id="nowInfo">아래 목록에서 ▶ 를 누르면 바로 나와요</div>
+    <div id="msg"></div>
+  </div>
+  <label class="vol">소리 <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+</div></section>
+
+<main class="wrap">
+  <div class="bar">
+    <input id="q" type="search" placeholder="방송 이름 검색 (예: CBS, jazz, BBC)">
+    <select id="country" aria-label="나라">
+      <option value="KR">한국</option><option value="">전 세계</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="status">불러오는 중…</div>
+  <ul id="list"></ul>
+  <button id="more" class="chip" hidden>방송 더 보기</button>
+  <p id="note">방송 목록: 공개 라디오 목록 서비스(radio-browser.info). 방송사가 주소를 바꾸면 일부는 안 나올 수 있어요.</p>
+</main>
+
+<audio id="au" preload="none"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const au = $('#au'), list = $('#list'), status = $('#status'), msg = $('#msg');
+const HOSTS = ['https://de1.api.radio-browser.info','https://de2.api.radio-browser.info','https://fi1.api.radio-browser.info'];
+const TAGS = [['','전체'],['fav','★ 즐겨찾기'],['news','뉴스'],['pop','팝'],['k-pop','K팝'],['jazz','재즈'],['classical','클래식'],['rock','록'],['lounge','라운지'],['talk','토크']];
+let tag = '', stations = [], cur = null, hls = null, timer;
+
+const store = {
+  get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch{ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch{} }
+};
+let favs = store.get('radio_favs', {});
+au.volume = store.get('radio_vol', 0.8); $('#vol').value = au.volume;
+$('#country').value = store.get('radio_country', 'KR');
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path){
+  for (const h of HOSTS){
+    try{ const r = await fetch(h + path); if (r.ok) return await r.json(); }catch{}
+  }
+  throw new Error('목록 서버에 연결하지 못했어요');
+}
+
+const PAGE = 300, secure = location.protocol === 'https:';
+let offset = 0, seen = new Set();
+async function load(more){
+  clearTimeout(timer);
+  $('#more').hidden = true;
+  if (tag === 'fav'){ stations = Object.values(favs); render(); return; }
+  if (!more){ offset = 0; seen = new Set(); stations = []; }
+  status.textContent = '불러오는 중…';
+  const p = new URLSearchParams({hidebroken:'true', order:'clickcount', reverse:'true', limit:PAGE, offset});
+  const q = $('#q').value.trim(), c = $('#country').value;
+  if (q) p.set('name', q);
+  if (c) p.set('countrycode', c);
+  if (tag) p.set('tag', tag);
+  try{
+    const data = await api('/json/stations/search?' + p);
+    offset += data.length;
+    for (const s of data){
+      const url = s.url_resolved || s.url, k = s.name.trim().toLowerCase();
+      if (seen.has(k) || (secure && url.startsWith('http:'))) continue;
+      seen.add(k);
+      stations.push({id:s.stationuuid, name:s.name.trim(), url, country:s.country, cc:s.countrycode, tags:s.tags, codec:s.codec, hls:!!s.hls});
+    }
+    render();
+    $('#more').hidden = data.length < PAGE;
+  }catch(e){ status.textContent = e.message; list.innerHTML = ''; }
+}
+$('#more').addEventListener('click', () => load(true));
+
+api('/json/countries?hidebroken=true&order=stationcount&reverse=true').then(cs => {
+  const sel = $('#country'), keep = sel.value;
+  const name = new Intl.DisplayNames(['ko'], {type:'region'});
+  cs.filter(c => c.iso_3166_1 && c.iso_3166_1 !== 'KR' && c.stationcount >= 3).forEach(c => {
+    let n; try{ n = name.of(c.iso_3166_1.toUpperCase()); }catch{ n = c.name; }
+    sel.add(new Option(`${n} (${c.stationcount})`, c.iso_3166_1.toUpperCase()));
+  });
+  sel.value = keep;
+}).catch(() => {});
+
+function mediaInfo(s){
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({title:s.name, artist:s.country || '온에어 라디오'});
+  navigator.mediaSession.setActionHandler('play', () => cur && play(cur));
+  navigator.mediaSession.setActionHandler('pause', () => { stop(); sync(); });
+  navigator.mediaSession.setActionHandler('stop', () => { stop(); sync(); });
+}
+
+function render(){
+  status.textContent = stations.length ? `방송 ${stations.length}개` : (tag === 'fav' ? '즐겨찾기한 방송이 없어요. 목록에서 ☆ 를 눌러 추가하세요.' : '찾는 방송이 없어요');
+  list.innerHTML = stations.map((s, i) => `<li class="${cur && cur.id === s.id ? 'on' : ''}">
+    <button class="play" data-i="${i}" aria-label="${esc(s.name)} 재생">${cur && cur.id === s.id && !au.paused ? '■' : '▶'}</button>
+    <div class="meta"><div class="nm">${esc(s.name)}</div><div class="sub">${esc([s.country, (s.tags||'').split(',').slice(0,3).join(' · ')].filter(Boolean).join(' — '))}</div></div>
+    <button class="fav" data-f="${i}" aria-pressed="${!!favs[s.id]}" aria-label="즐겨찾기">${favs[s.id] ? '★' : '☆'}</button></li>`).join('');
+}
+
+function stop(){
+  if (hls){ hls.destroy(); hls = null; }
+  au.pause(); au.removeAttribute('src'); au.load();
+}
+
+function play(s){
+  stop(); cur = s; msg.textContent = '연결 중…';
+  $('#nowName').textContent = s.name;
+  $('#nowInfo').textContent = [s.country, s.codec].filter(Boolean).join(' · ');
+  $('#big').disabled = false;
+  store.set('radio_last', s);
+  mediaInfo(s);
+  const isHls = s.hls || /\.m3u8(\?|$)/i.test(s.url);
+  if (isHls && au.canPlayType('application/vnd.apple.mpegurl') && !(window.Hls && Hls.isSupported())){
+    au.src = s.url; au.play().catch(fail);
+  } else if (isHls && window.Hls && Hls.isSupported()){
+    hls = new Hls();
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) fail(); });
+    hls.loadSource(s.url); hls.attachMedia(au);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => au.play().catch(fail));
+  } else {
+    au.src = s.url; au.play().catch(fail);
+  }
+  render();
+}
+
+function fail(){
+  if (!cur) return;
+  msg.textContent = '이 방송은 지금 재생할 수 없어요. 방송사가 주소를 바꿨거나 해외 재생을 막았을 수 있어요. 다른 방송을 골라 주세요.';
+  stop(); sync();
+}
+
+function sync(){
+  const on = cur && !au.paused;
+  document.body.classList.toggle('playing', !!on);
+  $('#big').textContent = on ? '■' : '▶';
+  $('#big').setAttribute('aria-label', on ? '정지' : '재생');
+  render();
+}
+
+au.addEventListener('playing', () => { msg.textContent = '방송 중'; sync(); });
+au.addEventListener('pause', sync);
+au.addEventListener('error', () => { if (!hls && au.getAttribute('src')) fail(); });
+
+list.addEventListener('click', e => {
+  const p = e.target.closest('[data-i]'), f = e.target.closest('[data-f]');
+  if (p){ const s = stations[p.dataset.i]; (cur && cur.id === s.id && !au.paused) ? (stop(), msg.textContent = '정지', sync()) : play(s); }
+  if (f){ const s = stations[f.dataset.f]; favs[s.id] ? delete favs[s.id] : favs[s.id] = s; store.set('radio_favs', favs); tag === 'fav' ? load() : render(); }
+});
+$('#big').addEventListener('click', () => { if (!cur) return; au.paused ? play(cur) : (stop(), msg.textContent = '정지', sync()); });
+$('#vol').addEventListener('input', e => { au.volume = +e.target.value; store.set('radio_vol', au.volume); });
+$('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 400); });
+$('#country').addEventListener('change', e => { store.set('radio_country', e.target.value); load(); });
+
+$('#chips').innerHTML = TAGS.map(([v, l]) => `<button class="chip" data-t="${v}" aria-pressed="${v === tag}">${l}</button>`).join('');
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  tag = b.dataset.t;
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+  load();
+});
+
+const last = store.get('radio_last', null);
+if (last){ cur = last; $('#nowName').textContent = last.name; $('#nowInfo').textContent = '지난번에 듣던 방송 — ▶ 를 누르면 이어서 나와요'; $('#big').disabled = false; }
+load();
+}
+</script>
+</body>
+</html>
